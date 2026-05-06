@@ -1,0 +1,2 @@
+﻿session_id,session_dir,start_time,end_time,duration_s,rows_logged,mean_left_knee_rom_deg,mean_right_knee_rom_deg,mean_left_cycle_s,mean_right_cycle_s,mean_cadence_step_per_min,mean_cycle_symmetry_percent,mean_knee_rom_symmetry_percent,valid_rows_logged,mean_quality_score
+session_20260408_104734,D:\medical\data\raw\session_20260408_104734,2026-04-08 10:47:58,2026-04-08 10:48:07,9.27,0,,,,,,,,0,
