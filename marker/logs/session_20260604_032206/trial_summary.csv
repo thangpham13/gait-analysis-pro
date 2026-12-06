@@ -1,0 +1,4 @@
+chan,trial,frames,duration_s,events,goc_goi_tb,goc_goi_min,goc_goi_max,rom_goi,chu_ky_buoc,cadence_step,diem_chat_luong,file_log
+left,1,187,3.242,0,163.90,129.79,176.48,46.69,,,33.7,logs\session_20260604_032206\trai_trial_01.csv
+right,1,147,2.775,0,163.76,146.51,175.82,29.31,,,39.5,logs\session_20260604_032206\phai_trial_01.csv
+left,2,576,9.761,0,144.82,93.30,174.88,81.59,,,40.4,logs\session_20260604_032206\trai_trial_02.csv

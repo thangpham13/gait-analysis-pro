@@ -1,0 +1,2 @@
+chan,trial,frames,duration_s,events,goc_goi_tb,goc_goi_min,goc_goi_max,rom_goi,chu_ky_buoc,cadence_step,diem_chat_luong,file_log
+left,1,340,5.988,0,163.66,112.78,179.71,66.93,,,61.6,logs\session_20260610_135911\trai_trial_01.csv

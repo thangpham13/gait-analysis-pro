@@ -1,0 +1,3 @@
+chan,trial,frames,duration_s,goc_goi_tb,rom_goi,chu_ky_buoc,cadence_step,diem_chat_luong,file_log
+left,1,525,11.732,158.35,72.11,,,32.7,logs\session_20260616_213544\trai_trial_01.csv
+right,1,467,9.838,156.85,74.37,,,58.9,logs\session_20260616_213544\phai_trial_01.csv

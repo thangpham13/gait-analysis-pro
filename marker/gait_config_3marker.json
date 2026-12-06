@@ -1,0 +1,65 @@
+{
+    "min_marker_area": 102,
+    "morphology_kernel": 7,
+    "kalman_process_noise": 0.03,
+    "kalman_measurement_noise": 1.0,
+    "max_missing_frames": 10,
+    "angle_smoothing_window": 7,
+    "angle_smoothing_alpha": 0.25,
+    "hsv_ranges": {
+        "red": [
+            [
+                [
+                    0,
+                    100,
+                    40
+                ],
+                [
+                    0,
+                    255,
+                    255
+                ]
+            ],
+            [
+                [
+                    170,
+                    103,
+                    42
+                ],
+                [
+                    180,
+                    255,
+                    255
+                ]
+            ]
+        ],
+        "yellow": [
+            [
+                [
+                    20,
+                    124,
+                    80
+                ],
+                [
+                    34,
+                    255,
+                    255
+                ]
+            ]
+        ],
+        "blue": [
+            [
+                [
+                    95,
+                    80,
+                    60
+                ],
+                [
+                    130,
+                    255,
+                    255
+                ]
+            ]
+        ]
+    }
+}

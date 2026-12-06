@@ -1,0 +1,107 @@
+{
+    "min_marker_area": 306,
+    "morphology_kernel": 21,
+    "kalman_process_noise": 0.01,
+    "kalman_measurement_noise": 5.0,
+    "max_missing_frames": 10,
+    "angle_smoothing_window": 7,
+    "angle_smoothing_alpha": 0.25,
+    "hsv_ranges": {
+        "hip_left": [
+            [
+                [
+                    0,
+                    100,
+                    80
+                ],
+                [
+                    10,
+                    255,
+                    255
+                ]
+            ],
+            [
+                [
+                    170,
+                    100,
+                    80
+                ],
+                [
+                    180,
+                    255,
+                    255
+                ]
+            ]
+        ],
+        "knee_left": [
+            [
+                [
+                    20,
+                    100,
+                    100
+                ],
+                [
+                    35,
+                    255,
+                    255
+                ]
+            ]
+        ],
+        "ankle_left": [
+            [
+                [
+                    95,
+                    80,
+                    60
+                ],
+                [
+                    130,
+                    255,
+                    255
+                ]
+            ]
+        ],
+        "hip_right": [
+            [
+                [
+                    8,
+                    120,
+                    100
+                ],
+                [
+                    18,
+                    255,
+                    255
+                ]
+            ]
+        ],
+        "knee_right": [
+            [
+                [
+                    45,
+                    80,
+                    80
+                ],
+                [
+                    85,
+                    255,
+                    255
+                ]
+            ]
+        ],
+        "ankle_right": [
+            [
+                [
+                    135,
+                    80,
+                    80
+                ],
+                [
+                    170,
+                    255,
+                    255
+                ]
+            ]
+        ]
+    }
+}
