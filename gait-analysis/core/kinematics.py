@@ -599,7 +599,9 @@ class GaitKinematicsTracker:
 # 5. CÁC HÀM TÍNH TOÁN ĐỘC LẬP TƯƠNG THÍCH NGƯỢC (STANDALONE HELPERS)
 # ══════════════════════════════════════════════════════════════════════════════════
 
-def compute_knee_angles(results, mp_pose, min_visibility: float = 0.20):
+def compute_knee_angles(results, mp_pose, min_visibility: float = 0.20, aspect_ratio: float = 1.0):
+    """aspect_ratio = chiều rộng / chiều cao ảnh (vd 16/9). BẮT BUỘC truyền khi dùng landmark MediaPipe
+    (x, y được chuẩn hoá riêng theo chiều rộng và chiều cao); mặc định 1.0 chỉ đúng với toạ độ pixel."""
     if results is None or not hasattr(results, 'pose_landmarks') or results.pose_landmarks is None:
         return None, None
     lm = results.pose_landmarks.landmark
@@ -609,18 +611,18 @@ def compute_knee_angles(results, mp_pose, min_visibility: float = 0.20):
         l_hip = lm[mp_pose.PoseLandmark.LEFT_HIP.value]
         l_knee = lm[mp_pose.PoseLandmark.LEFT_KNEE.value]
         l_ankle = lm[mp_pose.PoseLandmark.LEFT_ANKLE.value]
-        ang_l = calculate_angle_2d(l_hip, l_knee, l_ankle)
+        ang_l = calculate_angle_2d(l_hip, l_knee, l_ankle, aspect_ratio=aspect_ratio)
 
         r_hip = lm[mp_pose.PoseLandmark.RIGHT_HIP.value]
         r_knee = lm[mp_pose.PoseLandmark.RIGHT_KNEE.value]
         r_ankle = lm[mp_pose.PoseLandmark.RIGHT_ANKLE.value]
-        ang_r = calculate_angle_2d(r_hip, r_knee, r_ankle)
+        ang_r = calculate_angle_2d(r_hip, r_knee, r_ankle, aspect_ratio=aspect_ratio)
         return ang_l, ang_r
     except Exception:
         return None, None
 
 
-def compute_hip_angles(results, mp_pose, min_visibility: float = 0.20):
+def compute_hip_angles(results, mp_pose, min_visibility: float = 0.20, aspect_ratio: float = 1.0):
     if results is None or not hasattr(results, 'pose_landmarks') or results.pose_landmarks is None:
         return None, None
     lm = results.pose_landmarks.landmark
@@ -630,18 +632,18 @@ def compute_hip_angles(results, mp_pose, min_visibility: float = 0.20):
         l_sh = lm[mp_pose.PoseLandmark.LEFT_SHOULDER.value]
         l_hip = lm[mp_pose.PoseLandmark.LEFT_HIP.value]
         l_knee = lm[mp_pose.PoseLandmark.LEFT_KNEE.value]
-        ang_l = calculate_angle_2d(l_sh, l_hip, l_knee)
+        ang_l = calculate_angle_2d(l_sh, l_hip, l_knee, aspect_ratio=aspect_ratio)
 
         r_sh = lm[mp_pose.PoseLandmark.RIGHT_SHOULDER.value]
         r_hip = lm[mp_pose.PoseLandmark.RIGHT_HIP.value]
         r_knee = lm[mp_pose.PoseLandmark.RIGHT_KNEE.value]
-        ang_r = calculate_angle_2d(r_sh, r_hip, r_knee)
+        ang_r = calculate_angle_2d(r_sh, r_hip, r_knee, aspect_ratio=aspect_ratio)
         return ang_l, ang_r
     except Exception:
         return None, None
 
 
-def compute_ankle_angles(results, mp_pose, min_visibility: float = 0.20):
+def compute_ankle_angles(results, mp_pose, min_visibility: float = 0.20, aspect_ratio: float = 1.0):
     if results is None or not hasattr(results, 'pose_landmarks') or results.pose_landmarks is None:
         return None, None
     lm = results.pose_landmarks.landmark
@@ -651,12 +653,12 @@ def compute_ankle_angles(results, mp_pose, min_visibility: float = 0.20):
         l_knee = lm[mp_pose.PoseLandmark.LEFT_KNEE.value]
         l_ankle = lm[mp_pose.PoseLandmark.LEFT_ANKLE.value]
         l_foot = lm[mp_pose.PoseLandmark.LEFT_FOOT_INDEX.value]
-        ang_l = calculate_angle_2d(l_knee, l_ankle, l_foot)
+        ang_l = calculate_angle_2d(l_knee, l_ankle, l_foot, aspect_ratio=aspect_ratio)
 
         r_knee = lm[mp_pose.PoseLandmark.RIGHT_KNEE.value]
         r_ankle = lm[mp_pose.PoseLandmark.RIGHT_ANKLE.value]
         r_foot = lm[mp_pose.PoseLandmark.RIGHT_FOOT_INDEX.value]
-        ang_r = calculate_angle_2d(r_knee, r_ankle, r_foot)
+        ang_r = calculate_angle_2d(r_knee, r_ankle, r_foot, aspect_ratio=aspect_ratio)
         return ang_l, ang_r
     except Exception:
         return None, None

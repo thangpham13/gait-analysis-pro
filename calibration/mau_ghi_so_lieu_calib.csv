@@ -1,0 +1,8 @@
+phase,mode,condition,subject_id,target_deg,trial,ref_deg,sys_deg,note
+A_phantom,marker,tam_khung,phantom,0,1,,,
+A_phantom,marker,tam_khung,phantom,30,1,,,
+A_phantom,mediapipe,tam_khung,S01,0,1,,,
+B_lech_mat_phang,marker,yaw_10,phantom,60,1,,,
+C_goniometer,mediapipe,tam_khung,S01,30,1,,,
+D_dong_hoc_peak_flexion,mediapipe_vs_marker,overground,S01,,1,,,ref=marker; sys=mediapipe; 1 dong = 1 chu ky
+F_thoi_gian_chu_ky_s,marker,overground,S01,,1,,,ref=dem khung tay tu video; sys=he thong
