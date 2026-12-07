@@ -186,9 +186,13 @@ def main():
         # =========================
         # Tính góc gối
         # =========================
+        # Landmark MediaPipe chuẩn hoá riêng theo chiều rộng / chiều cao ảnh,
+        # nên phải truyền tỉ lệ khung hình, nếu không góc bị méo (vd 30° đọc ra ~18° ở 16:9).
+        frame_h, frame_w = frame.shape[:2]
         left_knee_angle, right_knee_angle = compute_knee_angles(
             results,
             pose_estimator.mp_pose,
+            aspect_ratio=frame_w / frame_h,
         )
 
         # =========================

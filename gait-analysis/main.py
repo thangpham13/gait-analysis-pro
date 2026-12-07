@@ -53,10 +53,13 @@ class MediaPipeWebEngine:
         self.pose_estimator = PoseEstimator()
         self.tracker = GaitKinematicsTracker()
 
-    def process(self, frame, active_leg="both"):
+    def process(self, frame, active_leg="both", timestamp=None):
+        """timestamp: thời điểm CAMERA CHỤP khung (giây). Nếu không có thì dùng giờ lúc
+        backend nhận khung (như trước) — giờ này lệch theo độ trễ mạng/xử lý, mà bộ lọc
+        One Euro lại phụ thuộc khoảng thời gian giữa các khung."""
         h, w, _ = frame.shape
         aspect_ratio = (w / h) if h > 0 else 1.0
-        now = time.time()
+        now = float(timestamp) if timestamp is not None else time.time()
 
         results = self.pose_estimator.process_frame(frame)
         
@@ -169,15 +172,21 @@ class MarkerWebEngine:
         self.metrics_left = LegMetricsTracker("left")
         self.metrics_right = LegMetricsTracker("right")
         self.trial_duration_s = 0.0
-        self.start_time = time.time()
+        self.start_time = None  # đặt ở khung đầu tiên, cùng "đồng hồ" với timestamp của khung
 
     def reload_config(self):
         self.cfg = get_marker_config()
         self.trackers = {name: MarkerTracker(name, self.cfg) for name in ALL_MARKERS}
         print("🎯 Đã nạp cấu hình màu marker:", list(self.cfg.get("hsv_ranges", {}).keys()))
 
-    def process(self, frame, active_leg):
-        self.trial_duration_s = time.time() - self.start_time
+    def process(self, frame, active_leg, timestamp=None):
+        # timestamp: thời điểm camera chụp khung (giây); không có thì dùng giờ backend nhận khung.
+        now = float(timestamp) if timestamp is not None else time.time()
+        if self.start_time is None or now < self.start_time:
+            # now < start_time: giao diện vừa đổi từ "không gửi" sang "có gửi" capture_ts
+            # (2 đồng hồ khác nhau) -> bắt đầu đếm lại từ khung này.
+            self.start_time = now
+        self.trial_duration_s = now - self.start_time
         
         blurred = cv2.GaussianBlur(frame, (5, 5), 0)
         hsv = cv2.cvtColor(blurred, cv2.COLOR_BGR2HSV)
@@ -510,14 +519,22 @@ async def websocket_endpoint(websocket: WebSocket):
             
             response = {}
 
+            # Tuỳ chọn: giao diện gửi kèm thời điểm chụp khung, đơn vị GIÂY
+            # (vd JS: performance.now() / 1000 lấy ngay lúc chụp). Không gửi thì giữ cách cũ.
+            capture_ts = payload.get('capture_ts')
+            try:
+                capture_ts = float(capture_ts) if capture_ts is not None else None
+            except (TypeError, ValueError):
+                capture_ts = None
+
             try:
                 if mode == 'mediapipe':
                     active_leg = payload.get('leg', 'both')
-                    response = mp_engine.process(frame, active_leg)
-                    
+                    response = mp_engine.process(frame, active_leg, timestamp=capture_ts)
+
                 elif mode == 'marker':
                     active_leg = payload.get('leg', 'right')
-                    response = marker_engine.process(frame, active_leg)
+                    response = marker_engine.process(frame, active_leg, timestamp=capture_ts)
                     
                 elif mode == 'calibration':
                     low = payload.get('hsv_lower', [0, 0, 0])

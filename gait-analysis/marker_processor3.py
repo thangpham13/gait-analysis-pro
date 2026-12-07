@@ -289,8 +289,10 @@ class MarkerTracker:
             M = cv2.moments(cnt)
             if M["m00"] == 0:
                 continue
-            cx = int(M["m10"] / M["m00"])
-            cy = int(M["m01"] / M["m00"])
+            # Giữ tâm dạng số thực (sub-pixel). Làm tròn về pixel nguyên gây sai số góc
+            # ~0,4° khi marker nhỏ trong khung; chỉ ép kiểu int ở bước vẽ (xem _ipt).
+            cx = float(M["m10"] / M["m00"])
+            cy = float(M["m01"] / M["m00"])
 
             # Điểm hình học (ưu tiên hình tròn, đặc, cân đối)
             geom_score = 0.4 * min(circularity, 1.0) + 0.3 * solidity + 0.3 * aspect_ratio
@@ -314,7 +316,7 @@ class MarkerTracker:
         conf = min(best_score, 1.0)
         return best_candidate, conf
 
-    def update(self, hsv: np.ndarray) -> Tuple[Optional[Tuple[int, int]], float, bool]:
+    def update(self, hsv: np.ndarray) -> Tuple[Optional[Tuple[float, float]], float, bool]:
         detection, conf = self._detect_raw(hsv)
 
         if detection is not None:
@@ -339,11 +341,11 @@ class MarkerTracker:
             self.missing_frames = 0
 
             pred = self.kf.predict().flatten()
-            pos = (int(pred[0]), int(pred[1]))
+            pos = (float(pred[0]), float(pred[1]))
             self.pos_buffer.append(pos)
 
-            avg_x = int(np.mean([p[0] for p in self.pos_buffer]))
-            avg_y = int(np.mean([p[1] for p in self.pos_buffer]))
+            avg_x = float(np.mean([p[0] for p in self.pos_buffer]))
+            avg_y = float(np.mean([p[1] for p in self.pos_buffer]))
 
             return (avg_x, avg_y), conf, True
 
@@ -356,11 +358,11 @@ class MarkerTracker:
             return None, 0.0, False
 
         pred = self.kf.predict().flatten()
-        pos = (int(pred[0]), int(pred[1]))
+        pos = (float(pred[0]), float(pred[1]))
         self.pos_buffer.append(pos)
 
-        avg_x = int(np.mean([p[0] for p in self.pos_buffer]))
-        avg_y = int(np.mean([p[1] for p in self.pos_buffer]))
+        avg_x = float(np.mean([p[0] for p in self.pos_buffer]))
+        avg_y = float(np.mean([p[1] for p in self.pos_buffer]))
 
         return (avg_x, avg_y), 0.0, False
 
@@ -371,8 +373,10 @@ class MarkerTracker:
 
 def angle_three_points(p1, vertex, p2) -> Optional[float]:
     """
-    Góc tại vertex giữa vertex→p1 và vertex→p2.
-    Thang 0–180°.
+    Góc trong tại vertex giữa vertex→p1 và vertex→p2.
+    Thang 0–180° (180° = chân duỗi thẳng; góc gấp gối = 180° − giá trị trả về).
+    Đã bỏ bước "nếu < 90° thì đổi thành 180° − góc": bước đó làm gấp gối > 90°
+    bị đọc sai (vd gấp thật 120° → ra 60°).
     """
     if p1 is None or vertex is None or p2 is None:
         return None
@@ -387,9 +391,6 @@ def angle_three_points(p1, vertex, p2) -> Optional[float]:
 
     cos_a = np.clip(np.dot(v1, v2) / (n1 * n2), -1.0, 1.0)
     angle = math.degrees(math.acos(cos_a))
-
-    if angle < 90:
-        angle = 180.0 - angle
 
     return float(angle)
 
@@ -715,12 +716,17 @@ class TrialCSVLogger:
 # VISUALISATION
 # ══════════════════════════════════════════════════════════════════
 
+def _ipt(p) -> Tuple[int, int]:
+    """Tâm marker giờ là số thực; OpenCV cần số nguyên khi vẽ."""
+    return (int(round(p[0])), int(round(p[1])))
+
+
 def draw_skeleton(frame: np.ndarray, centers: dict) -> None:
     if centers.get("red") and centers.get("yellow"):
-        cv2.line(frame, centers["red"], centers["yellow"], (180, 180, 180), 2, cv2.LINE_AA)
+        cv2.line(frame, _ipt(centers["red"]), _ipt(centers["yellow"]), (180, 180, 180), 2, cv2.LINE_AA)
 
     if centers.get("yellow") and centers.get("blue"):
-        cv2.line(frame, centers["yellow"], centers["blue"], (180, 180, 180), 2, cv2.LINE_AA)
+        cv2.line(frame, _ipt(centers["yellow"]), _ipt(centers["blue"]), (180, 180, 180), 2, cv2.LINE_AA)
 
 
 def draw_markers(frame: np.ndarray, centers: dict, det_flags: dict) -> None:
@@ -729,6 +735,7 @@ def draw_markers(frame: np.ndarray, centers: dict, det_flags: dict) -> None:
         if pos is None:
             continue
 
+        pos = _ipt(pos)
         color = DRAW_COLORS[name]
         detected = det_flags.get(name, False)
 
@@ -757,7 +764,7 @@ def draw_angle_arc(
 
     cv2.ellipse(
         frame,
-        vertex,
+        _ipt(vertex),
         (24, 24),
         0,
         start_deg,
@@ -1195,6 +1202,10 @@ def main() -> None:
     if source_fps is None or source_fps <= 1 or np.isnan(source_fps):
         source_fps = 30.0
 
+    # File video: lấy thời gian từ timestamp của từng khung trong file (đúng cả với video
+    # có FPS thay đổi). Camera trực tiếp: cộng thời gian thật giữa các lần đọc khung.
+    is_file_source = not isinstance(parse_source(args.source), int)
+
     # Plot setup
     plt_ref = None
     if args.plot:
@@ -1228,6 +1239,7 @@ def main() -> None:
     total_frame_id = 0
     trial_frame_id = 0
     trial_duration_s = 0.0
+    trial_t0_ms: Optional[float] = None
 
     fps_display = 0.0
     t_prev = time.perf_counter()
@@ -1239,7 +1251,7 @@ def main() -> None:
 
     def reset_processing_state(side: str):
         nonlocal trackers, angle_smoother, rom_trk, metrics_trk, knee_buf
-        nonlocal trial_frame_id, trial_duration_s
+        nonlocal trial_frame_id, trial_duration_s, trial_t0_ms
 
         trackers = {name: MarkerTracker(name, cfg) for name in ALL_MARKERS}
         angle_smoother = AngleSmoother(smoothing_window, smoothing_alpha)
@@ -1249,6 +1261,7 @@ def main() -> None:
 
         trial_frame_id = 0
         trial_duration_s = 0.0
+        trial_t0_ms = None
 
     def start_new_trial(side: str):
         nonlocal csv_logger
@@ -1336,11 +1349,23 @@ def main() -> None:
                 trial_frame_id += 1
 
                 t_now = time.perf_counter()
-                fps_display = 0.9 * fps_display + 0.1 / max(t_now - t_prev, 1e-9)
+                dt_wall = max(t_now - t_prev, 1e-9)
+                fps_display = 0.9 * fps_display + 0.1 / dt_wall
                 t_prev = t_now
 
-                metric_fps = fps_display if fps_display > 1 else source_fps
-                trial_duration_s = trial_frame_id / max(metric_fps, 1e-6)
+                # Trước đây: trial_duration_s = số khung / FPS xử lý (sai khi máy xử lý
+                # nhanh/chậm hơn camera, hoặc video có FPS thay đổi).
+                if is_file_source:
+                    pos_ms = cap.get(cv2.CAP_PROP_POS_MSEC)
+                    if trial_t0_ms is None:
+                        trial_t0_ms = pos_ms
+                    if trial_frame_id == 1 or pos_ms > trial_t0_ms:
+                        trial_duration_s = (pos_ms - trial_t0_ms) / 1000.0
+                    else:
+                        # Backend không trả timestamp khung -> dùng FPS khai báo của file
+                        trial_duration_s = (trial_frame_id - 1) / source_fps
+                else:
+                    trial_duration_s += dt_wall
                 timestamp = format_elapsed(trial_duration_s)
 
                 blurred = cv2.GaussianBlur(frame, (5, 5), 0)
